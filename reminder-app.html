@@ -252,18 +252,27 @@ let streak = 1;
 let unlockedAch = [];
 const goalTarget = 8;
 const STORAGE_KEY = 'hydromove-progress';
-let storageAvailable = !!(window.storage && window.storage.get);
+let storageAvailable = (function () {
+  try {
+    const t = '__test__';
+    localStorage.setItem(t, t);
+    localStorage.removeItem(t);
+    return true;
+  } catch (e) {
+    return false;
+  }
+})();
 
 function todayStr() {
   return new Date().toISOString().slice(0, 10);
 }
 
-async function loadProgress() {
+function loadProgress() {
   if (!storageAvailable) { finishInit(); return; }
   try {
-    const result = await window.storage.get(STORAGE_KEY);
-    if (result && result.value) {
-      const data = JSON.parse(result.value);
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const data = JSON.parse(raw);
       const today = todayStr();
       if (data.lastDate === today) {
         waterCount = data.waterCount || 0;
@@ -295,10 +304,10 @@ function finishInit() {
   if (document.body.classList.contains('dark')) btn.textContent = '☀️ Light Mode';
 }
 
-async function saveProgress() {
+function saveProgress() {
   if (!storageAvailable) return;
   try {
-    await window.storage.set(STORAGE_KEY, JSON.stringify({
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
       waterCount, exerciseCount, streak,
       unlockedAch,
       lastDate: todayStr(),
