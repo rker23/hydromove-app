@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HydroMove — Water & Exercise Reminders</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2193b0">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .app {
+    background: #fff;
+    border-radius: 24px;
+    max-width: 420px;
+    width: 100%;
+    padding: 28px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  h1 {
+    font-size: 22px;
+    color: #1a2b3c;
+    margin-bottom: 4px;
+  }
+  .sub { color: #7a8a99; font-size: 14px; margin-bottom: 24px; }
+  .card {
+    border-radius: 16px;
+    padding: 18px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #fff;
+  }
+  .water { background: linear-gradient(135deg, #2193b0, #6dd5ed); }
+  .exercise { background: linear-gradient(135deg, #ee9ca7, #ffdde1); color: #6b2737; }
+  .card-left { display: flex; align-items: center; gap: 12px; }
+  .icon { font-size: 28px; }
+  .label { font-size: 15px; font-weight: 600; }
+  .count { font-size: 13px; opacity: 0.85; }
+  button.log {
+    background: rgba(255,255,255,0.25);
+    border: none;
+    color: inherit;
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    cursor: pointer;
+    font-size: 13px;
+  }
+  button.log:active { transform: scale(0.95); }
+  .settings {
+    margin-top: 20px;
+    padding-top: 20px;
+    border-top: 1px solid #eee;
+  }
+  .settings label {
+    display: block;
+    font-size: 13px;
+    color: #5a6b7c;
+    margin-bottom: 6px;
+  }
+  select {
+    width: 100%;
+    padding: 10px;
+    border-radius: 10px;
+    border: 1px solid #ddd;
+    margin-bottom: 14px;
+    font-size: 14px;
+  }
+  .status {
+    text-align: center;
+    font-size: 13px;
+    color: #7a8a99;
+    margin-top: 10px;
+    min-height: 18px;
+  }
+  .quote-box {
+    margin-top: 16px;
+    padding: 14px 16px;
+    background: #f5f8fa;
+    border-left: 4px solid #2193b0;
+    border-radius: 8px;
+    font-size: 13px;
+    font-style: italic;
+    color: #3a4b5c;
+    transition: opacity 0.3s;
+  }
+  .achievements {
+    margin-top: 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ach-item {
+    padding: 12px 14px;
+    border-radius: 10px;
+    background: #f5f5f5;
+    color: #aaa;
+    font-size: 13px;
+    transition: all 0.3s;
+  }
+  .ach-item.unlocked {
+    background: linear-gradient(135deg, #ffe259, #ffa751);
+    color: #4a3200;
+    font-weight: 600;
+  }
+  .streak-box {
+    margin-top: 10px;
+    text-align: center;
+    font-size: 14px;
+    font-weight: 600;
+    color: #d9770a;
+  }
+  .goal-box { margin-top: 14px; }
+  .goal-label { font-size: 13px; color: #5a6b7c; margin-bottom: 6px; }
+  .goal-bar { background: #eee; border-radius: 10px; height: 10px; overflow: hidden; }
+  .goal-fill { background: linear-gradient(135deg, #2193b0, #6dd5ed); height: 100%; width: 0%; transition: width 0.3s; }
+  .stretch-box {
+    margin-top: 6px;
+    padding: 14px;
+    background: #fff4e8;
+    border-radius: 12px;
+  }
+  .stretch-link { color: #c05f0a; font-weight: 600; font-size: 13px; text-decoration: none; }
+  .stretch-link:hover { text-decoration: underline; }
+  .weekly-box {
+    margin-top: 10px;
+    padding: 14px;
+    background: #f0f6fa;
+    border-radius: 12px;
+    font-size: 13px;
+    color: #3a4b5c;
+  }
+  body.dark { background: linear-gradient(135deg, #050810, #0f1a26); }
+  body.dark .app { background: #16202b; color: #e0e6ec; }
+  body.dark h1 { color: #e0e6ec; }
+  body.dark .sub, body.dark .goal-label, body.dark .settings label { color: #8fa3b5; }
+  body.dark .status { color: #8fa3b5; }
+  body.dark .quote-box { background: #1e2b38; color: #cdd8e2; }
+  body.dark .ach-item { background: #1e2b38; color: #6a7a89; }
+  body.dark .weekly-box { background: #1e2b38; color: #cdd8e2; }
+  body.dark .stretch-box { background: #2b2318; }
+  body.dark select, body.dark input { background: #1e2b38; color: #e0e6ec; border-color: #34424f; }
+  .ad-slot {
+    margin-top: 20px;
+    padding: 14px;
+    border: 1px dashed #ccc;
+    border-radius: 12px;
+    text-align: center;
+    font-size: 12px;
+    color: #aaa;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <h1>💧 HydroMove</h1>
+  <div class="sub">Stay hydrated. Keep moving.</div>
+
+  <div class="card water">
+    <div class="card-left">
+      <div class="icon">💧</div>
+      <div>
+        <div class="label">Water</div>
+        <div class="count" id="waterCount">0 glasses today</div>
+      </div>
+    </div>
+    <button class="log" onclick="logWater()">+ Log</button>
+  </div>
+
+  <div class="card exercise">
+    <div class="card-left">
+      <div class="icon">🏃</div>
+      <div>
+        <div class="label">Movement</div>
+        <div class="count" id="exerciseCount">0 sessions today</div>
+      </div>
+    </div>
+    <button class="log" onclick="logExercise()">+ Log</button>
+  </div>
+
+  <div class="settings">
+    <label>Remind me every:</label>
+    <select id="interval" onchange="updateInterval()">
+      <option value="30">30 minutes</option>
+      <option value="60" selected>1 hour</option>
+      <option value="120">2 hours</option>
+    </select>
+    <button class="log" style="background:#1a2b3c;color:#fff;width:100%;padding:12px;border-radius:12px;" onclick="startReminders()">Start Reminders</button>
+  </div>
+
+  <div class="status" id="status">Reminders not started</div>
+
+  <button class="log" style="background:#eef3f7;color:#1a2b3c;width:100%;padding:8px;border-radius:12px;margin-top:8px;font-size:12px;" onclick="toggleDark()" id="darkBtn">🌙 Dark Mode</button>
+
+  <div class="streak-box">🔥 Day streak: <span id="streakText">1</span></div>
+
+  <div class="goal-box">
+    <div class="goal-label">Daily water goal: <span id="goalCount">0</span> / <span id="goalTarget">8</span></div>
+    <div class="goal-bar"><div class="goal-fill" id="goalFill"></div></div>
+  </div>
+
+  <div class="settings">
+    <label>Custom reminder message (optional):</label>
+    <input type="text" id="customMsg" placeholder="e.g. Get up, you got this!" style="width:100%;padding:10px;border-radius:10px;border:1px solid #ddd;margin-bottom:14px;font-size:14px;">
+  </div>
+
+  <div class="stretch-box">
+    <div class="label" style="margin-bottom:6px;">🧘 Need a stretch break?</div>
+    <a href="https://www.youtube.com/watch?v=Ef6LwAaB3_E" target="_blank" rel="noopener" class="stretch-link">▶ Watch: 5-Min Daily Stretch (YouTube)</a>
+  </div>
+
+  <button class="log" style="background:#eef3f7;color:#1a2b3c;width:100%;padding:12px;border-radius:12px;margin-top:10px;" onclick="toggleWeekly()" id="weekBtn">📅 View Weekly Summary</button>
+  <div class="weekly-box" id="weekPanel" style="display:none;">
+    This week: <span id="weekWater">0</span> glasses of water, <span id="weekEx">0</span> exercise sessions logged today. Your streak and totals now save automatically.
+  </div>
+
+  <div class="quote-box" id="quoteBox">"The only bad workout is the one that didn't happen."</div>
+
+  <button class="log" style="background:#eef3f7;color:#1a2b3c;width:100%;padding:12px;border-radius:12px;margin-top:10px;" onclick="toggleSound()" id="soundBtn">🔊 Play calm background sound</button>
+
+  <button class="log" style="background:#eef3f7;color:#1a2b3c;width:100%;padding:12px;border-radius:12px;margin-top:10px;" onclick="toggleAchievements()" id="achBtn">🏆 View Achievements</button>
+
+  <div class="achievements" id="achPanel" style="display:none;">
+    <div class="ach-item" id="ach-water1">💧 First Sip — Log 1 glass of water</div>
+    <div class="ach-item" id="ach-water5">💧 Hydrated — Log 5 glasses of water</div>
+    <div class="ach-item" id="ach-water10">💧 Water Master — Log 10 glasses of water</div>
+    <div class="ach-item" id="ach-ex1">🏃 First Move — Log 1 exercise session</div>
+    <div class="ach-item" id="ach-ex5">🏃 On a Roll — Log 5 exercise sessions</div>
+    <div class="ach-item" id="ach-ex10">🏃 Unstoppable — Log 10 exercise sessions</div>
+    <div class="ach-item" id="ach-combo">⭐ Balanced Day — Log both water and exercise today</div>
+  </div>
+
+  <div class="ad-slot">Ad space (placeholder — connect AdMob/AdSense once live)</div>
+</div>
+
+<script>
+let waterCount = 0;
+let exerciseCount = 0;
+let timerId = null;
+let streak = 1;
+let unlockedAch = [];
+const goalTarget = 8;
+const STORAGE_KEY = 'hydromove-progress';
+let storageAvailable = !!(window.storage && window.storage.get);
+
+function todayStr() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+async function loadProgress() {
+  if (!storageAvailable) { finishInit(); return; }
+  try {
+    const result = await window.storage.get(STORAGE_KEY);
+    if (result && result.value) {
+      const data = JSON.parse(result.value);
+      const today = todayStr();
+      if (data.lastDate === today) {
+        waterCount = data.waterCount || 0;
+        exerciseCount = data.exerciseCount || 0;
+      } else {
+        // new day — reset today's counts, update streak
+        const yesterday = new Date(Date.now() - 86400000).toISOString().slice(0, 10);
+        streak = (data.lastDate === yesterday && (data.waterCount > 0 || data.exerciseCount > 0)) ? (data.streak || 1) + 1 : 1;
+        waterCount = 0;
+        exerciseCount = 0;
+      }
+      streak = data.lastDate === today ? (data.streak || 1) : streak;
+      unlockedAch = data.unlockedAch || [];
+      if (document.body && data.dark) document.body.classList.add('dark');
+    }
+  } catch (e) {
+    console.log('No saved progress yet, starting fresh.');
+  }
+  finishInit();
+}
+
+function finishInit() {
+  document.getElementById('waterCount').textContent = waterCount + ' glasses today';
+  document.getElementById('exerciseCount').textContent = exerciseCount + ' sessions today';
+  document.getElementById('streakText').textContent = streak;
+  unlockedAch.forEach(id => unlock(id));
+  updateGoalBar();
+  const btn = document.getElementById('darkBtn');
+  if (document.body.classList.contains('dark')) btn.textContent = '☀️ Light Mode';
+}
+
+async function saveProgress() {
+  if (!storageAvailable) return;
+  try {
+    await window.storage.set(STORAGE_KEY, JSON.stringify({
+      waterCount, exerciseCount, streak,
+      unlockedAch,
+      lastDate: todayStr(),
+      dark: document.body.classList.contains('dark')
+    }));
+  } catch (e) {
+    console.log('Save failed:', e);
+  }
+}
+
+window.addEventListener('DOMContentLoaded', loadProgress);
+
+if ('serviceWorker' in navigator && location.protocol !== 'blob:') {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {
+      console.log('Service worker not registered (fine if just previewing).');
+    });
+  });
+}
+
+function updateGoalBar() {
+  document.getElementById('goalCount').textContent = waterCount;
+  const pct = Math.min(100, (waterCount / goalTarget) * 100);
+  document.getElementById('goalFill').style.width = pct + '%';
+}
+
+function toggleDark() {
+  document.body.classList.toggle('dark');
+  const btn = document.getElementById('darkBtn');
+  btn.textContent = document.body.classList.contains('dark') ? '☀️ Light Mode' : '🌙 Dark Mode';
+  saveProgress();
+}
+
+function toggleWeekly() {
+  const panel = document.getElementById('weekPanel');
+  const btn = document.getElementById('weekBtn');
+  const showing = panel.style.display === 'block';
+  panel.style.display = showing ? 'none' : 'block';
+  btn.textContent = showing ? '📅 View Weekly Summary' : '📅 Hide Weekly Summary';
+  document.getElementById('weekWater').textContent = waterCount;
+  document.getElementById('weekEx').textContent = exerciseCount;
+}
+
+const quotes = [
+  { text: "The only bad workout is the one that didn't happen.", by: "Unknown" },
+  { text: "Small steps every day add up to big change.", by: "Unknown" },
+  { text: "Progress, not perfection.", by: "Unknown" },
+  { text: "Motivation is what gets you started. Habit is what keeps you going.", by: "Jim Ryun" },
+  { text: "Fitness is not about being better than someone else. It's about being better than you used to be.", by: "Khloe Kardashian" },
+  { text: "If it doesn't challenge you, it won't change you.", by: "Fred Devito" },
+  { text: "To enjoy the glow of good health, you must exercise.", by: "Gene Tunney" },
+  { text: "What hurts today makes you stronger tomorrow.", by: "Jay Cutler" },
+  { text: "The secret of getting ahead is getting started.", by: "Mark Twain" },
+  { text: "It does not matter how slowly you go as long as you do not stop.", by: "Confucius" },
+  { text: "A healthy body is a guest-chamber for the soul.", by: "Francis Bacon" },
+  { text: "Exercise is king. Nutrition is queen.", by: "Jack LaLanne" },
+  { text: "You're only one workout away from a good mood.", by: "Maria Marlowe" },
+  { text: "Take care of your body — it's the only place you have to live.", by: "Unknown" },
+  { text: "Consistency beats intensity.", by: "Unknown" }
+];
+
+function nextQuote() {
+  const box = document.getElementById('quoteBox');
+  box.style.opacity = 0;
+  setTimeout(() => {
+    const q = quotes[Math.floor(Math.random() * quotes.length)];
+    box.textContent = '"' + q.text + '" — ' + q.by;
+    box.style.opacity = 1;
+  }, 200);
+}
+
+function logWater() {
+  waterCount++;
+  document.getElementById('waterCount').textContent = waterCount + ' glasses today';
+  nextQuote();
+  checkAchievements();
+  updateGoalBar();
+  saveProgress();
+}
+function logExercise() {
+  exerciseCount++;
+  document.getElementById('exerciseCount').textContent = exerciseCount + ' sessions today';
+  nextQuote();
+  checkAchievements();
+  saveProgress();
+}
+
+function toggleAchievements() {
+  const panel = document.getElementById('achPanel');
+  const btn = document.getElementById('achBtn');
+  const showing = panel.style.display === 'flex';
+  panel.style.display = showing ? 'none' : 'flex';
+  btn.textContent = showing ? '🏆 View Achievements' : '🏆 Hide Achievements';
+}
+
+function unlock(id) {
+  const el = document.getElementById(id);
+  if (el) el.classList.add('unlocked');
+  if (!unlockedAch.includes(id)) unlockedAch.push(id);
+}
+
+function checkAchievements() {
+  if (waterCount >= 1) unlock('ach-water1');
+  if (waterCount >= 5) unlock('ach-water5');
+  if (waterCount >= 10) unlock('ach-water10');
+  if (exerciseCount >= 1) unlock('ach-ex1');
+  if (exerciseCount >= 5) unlock('ach-ex5');
+  if (exerciseCount >= 10) unlock('ach-ex10');
+  if (waterCount >= 1 && exerciseCount >= 1) unlock('ach-combo');
+}
+
+// --- Ambient calm sound (generated, not a recording — avoids licensing issues) ---
+let audioCtx = null;
+let ambientNodes = [];
+let soundOn = false;
+
+function startAmbient() {
+  audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+  // Soft layered drone using detuned oscillators + slow filter sweep
+  const freqs = [110, 165, 220]; // calm low chord
+  freqs.forEach((f, i) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = f;
+    gain.gain.value = 0.04; // very soft
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    ambientNodes.push(osc, gain);
+  });
+
+  // Gentle volume breathing effect
+  const lfo = audioCtx.createOscillator();
+  const lfoGain = audioCtx.createGain();
+  lfo.frequency.value = 0.1;
+  lfoGain.gain.value = 0.02;
+  lfo.connect(lfoGain);
+  lfoGain.connect(ambientNodes[1].gain);
+  lfo.start();
+  ambientNodes.push(lfo, lfoGain);
+}
+
+function stopAmbient() {
+  ambientNodes.forEach(n => { try { n.stop && n.stop(); n.disconnect(); } catch(e) {} });
+  ambientNodes = [];
+  if (audioCtx) audioCtx.close();
+  audioCtx = null;
+}
+
+function toggleSound() {
+  const btn = document.getElementById('soundBtn');
+  soundOn = !soundOn;
+  if (soundOn) {
+    startAmbient();
+    btn.textContent = '🔇 Stop background sound';
+  } else {
+    stopAmbient();
+    btn.textContent = '🔊 Play calm background sound';
+  }
+}
+function updateInterval() {
+  if (timerId) startReminders();
+}
+function startReminders() {
+  if (timerId) clearInterval(timerId);
+  const minutes = parseInt(document.getElementById('interval').value);
+  const status = document.getElementById('status');
+
+  if (Notification && Notification.permission !== 'granted') {
+    Notification.requestPermission();
+  }
+
+  timerId = setInterval(() => {
+    const custom = document.getElementById('customMsg').value.trim();
+    const msg = custom || (Math.random() > 0.5 ? 'Time to drink some water! 💧' : 'Time to move a little! 🏃');
+    if (Notification && Notification.permission === 'granted') {
+      new Notification(msg);
+    } else {
+      alert(msg);
+    }
+  }, minutes * 60 * 1000);
+
+  status.textContent = 'Reminders running every ' + minutes + ' min';
+}
+</script>
+</body>
+</html>
